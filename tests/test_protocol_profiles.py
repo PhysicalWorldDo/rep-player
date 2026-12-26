@@ -141,6 +141,25 @@ class ProtocolProfileTests(unittest.TestCase):
             self.assertIn("opcode 48", self.failed(pack_rep(1.9, {1: text + suffix}),
                                                    "--profile", "dnf-compatible"))
 
+    def test_legacy_cache_draw_preserves_matching_blend_pop(self):
+        for version, minor, header_size in ((1.5, 5, 76), (1.6, 6, 80)):
+            with self.subTest(version=version):
+                params = bytes(60) + struct.pack("<I", 39)
+                cache = struct.pack("<I", 21) + bytes(header_size) + params
+                wrapped = struct.pack("<III", 0, 0, 0) + cache + struct.pack("<I", 1)
+                data = pack_rep(version, {1: wrapped}, scenes=[(0, [1], bytes(4))], minor=minor)
+                row = self.parsed(data, "--profile", "dnf-compatible")
+                instructions = row["dictionary"][0]["instructions"]
+                self.assertEqual([i["opcode"] for i in instructions], [0, 21, 1])
+                self.assertEqual(instructions[1]["params_hex"], params.hex())
+                self.assertEqual((instructions[1]["payload_bytes"], row["aux_bytes"]), (header_size + 64, 4))
+                # Standalone cache commands and strict profiles keep the 68-byte tail.
+                strict = self.parsed(data, "--profile", "dnf-july")
+                self.assertEqual(strict["opcode_counts"], {"0": 1, "21": 1})
+                standalone = pack_rep(version, {1: cache + struct.pack("<I", 1)}, minor=minor)
+                row = self.parsed(standalone, "--profile", "dnf-compatible")
+                self.assertEqual(row["dictionary_opcode_counts"], {"21": 1})
+
     def test_default_profile_retains_legacy_dfo_codepage949(self):
         row = self.parsed(pack_rep(commands={7: struct.pack("<I", 22)}))
         self.assertIn("profile", row)

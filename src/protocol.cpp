@@ -226,8 +226,18 @@ Command decodeCommand(Bytes raw,int v,int minor,ProtocolProfile profile) {
             }break;
         }
         case 21: {
-            bool old=v<16&&minor!=6; r.take(old?76:80); auto b=r.take(68); std::copy(b.begin(),b.begin()+64,i.params.begin());
-            i.hasParams=true;i.auxBytes=4;i.storedSize=68;break;
+            r.take(v<16&&minor!=6?76:80);
+            // The current writer stores 68 bytes. Older DNF cache draws also
+            // occur as a complete neutral blend push, 64-byte draw, blend pop.
+            // Reading the pop into the draw leaves the blend stack unbalanced.
+            const bool wrapped=profile==ProtocolProfile::DnfCompatible
+                &&((v==15&&minor==5)||(v==16&&minor==6))
+                &&opcodeOffset==12&&at<uint64_t>(c.raw,0)==0&&at<uint32_t>(c.raw,8)==0
+                &&r.remaining()==68&&at<uint32_t>(c.raw,r.pos+64)==1;
+            i.storedSize=wrapped?64:68;
+            auto b=r.take(i.storedSize);
+            std::copy_n(b.begin(),i.params.size(),i.params.begin());
+            i.hasParams=true;i.auxBytes=4;break;
         }
         case 23: {
             // Some DNF 1.5/1.6 movie records end after the clip rectangle.
