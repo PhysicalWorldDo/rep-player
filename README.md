@@ -137,9 +137,9 @@ $CLIENT = Read-Host '输入完整客户端根目录'
 .\rep_player.exe --client $CLIENT --open (Join-Path $CLIENT 'Replay\SkillReplay\Swordman\BloodyRave.rep')
 ```
 
-将录像相对路径替换为实际文件。播放器优先根据客户端的 `DNF.exe` 选择 `dnf-compatible`；没有 DNF.exe 时使用 `dfo`，即使两个 EXE 同时存在也优先 DNF。支持 REP 1.0–1.8；`--profile` 可显式覆盖自动选择，自建资源目录也可用它指定。
+将录像相对路径替换为实际文件。播放器优先根据客户端的 `DNF.exe` 选择 `dnf-compatible`；没有 DNF.exe 时使用 `dfo`，即使两个 EXE 同时存在也优先 DNF。支持 REP 1.0–1.8，DNF 兼容模式另支持已验证的 REP 1.9 / minor 6 录像；`--profile` 可显式覆盖自动选择，自建资源目录也可用它指定。
 
-DNF 兼容模式仅对 REP 1.8 / minor 6 中完整、独立的 `4200000000` 字典命令进行跳过，窗口会提示“兼容播放”。该 opcode 66 的原生渲染作用尚未确认，画面可能与客户端不同。其他未知指令、非零载荷、嵌入命令及不同版本仍会报错。使用 `--profile dnf-july` 可恢复严格的 7.09 读取合同，保留对 66 的拒绝。
+DNF 兼容模式支持 REP 1.5 / 1.6 中独立的 48 字节电影绘制载荷。对 REP 1.8 或 1.9 的 minor 6 录像，仅对完整、独立的 `4200000000` 字典命令进行跳过，窗口会提示“兼容播放”。该 opcode 66 的原生渲染作用尚未确认，画面可能与客户端不同。其他未知指令、非零载荷、嵌入命令及不同版本仍会报错。使用 `--profile dnf-july` 可恢复严格的 7.09 读取合同，保留对 66 的拒绝。
 
 录像头标记为中国区（country 4）时，文字自动使用 GBK / CP936，与所选资源客户端无关。仍可按录像来源指定 `--codepage 949`、`--codepage 936` 或 `--codepage 65001`，显式设置优先。
 

@@ -80,6 +80,67 @@ class ProtocolProfileTests(unittest.TestCase):
         self.assertEqual(instruction["native_hex"], params.hex())
         self.assertTrue(row["exact_eof"])
 
+    def test_dnf_legacy_movie_without_layer_and_following_stop(self):
+        movie = struct.pack("<II4xQii2fII4h", 23, 7, 0x100001234, -34, 5,
+                            .9, .9, 255, 2, 0, 0, 800, 600)
+        stop = struct.pack("<II4xQ", 24, 7, 0x100001234)
+        for version in (1.5, 1.6):
+            with self.subTest(version=version):
+                data = pack_rep(version, {11: movie, 12: stop}, scenes=[(0, [11], b""), (33, [12], b"")])
+                row = self.parsed(data, "--profile", "dnf-compatible")
+                first = row["dictionary"][0]["instructions"]
+                self.assertEqual([(i["opcode"], i["payload_bytes"], i["resource_id"]) for i in first],
+                                 [(23, 48, 7)])
+                self.assertEqual(row["opcode_counts"], {"23": 1, "24": 1})
+                self.assertTrue(row["exact_eof"])
+                for profile in ("dfo", "dnf-july"):
+                    self.assertIn("opcode 23", self.failed(data, "--profile", profile))
+
+    def test_movie_keeps_full_abi_and_rejects_truncation(self):
+        movie = struct.pack("<I", 23) + bytes(48)
+        full = movie + struct.pack("<II", 2, 0)
+        for version in (1.5, 1.6, 1.7, 1.8):
+            with self.subTest(version=version):
+                row = self.parsed(pack_rep(version, {1: full}), "--profile", "dnf-compatible")
+                self.assertEqual(row["dictionary"][0]["instructions"][0]["payload_bytes"], 56)
+                self.assertIn("opcode 23", self.failed(pack_rep(version, {1: movie[:-1]}),
+                                                       "--profile", "dnf-compatible"))
+                if version >= 1.7:
+                    self.assertIn("opcode 23", self.failed(pack_rep(version, {1: movie}),
+                                                           "--profile", "dnf-compatible"))
+
+    def test_dnf_19_exact_bits_and_standalone_state_record(self):
+        flag = struct.pack("<IB", 66, 0)
+        draw = struct.pack("<III", 3, 4, 0)
+        data = pack_rep(1.9, {1: flag, 2: draw}, scenes=[(10, [1, 2], bytes(4))])
+        row = self.parsed(data, "--profile", "dnf-compatible")
+        self.assertEqual((row["version_bits"], row["version"]), ("0x3ff33333", 1.9))
+        self.assertEqual((row["compatibility_ignored_references"], row["aux_bytes"]), (1, 4))
+        self.assertTrue(row["exact_eof"])
+        for profile in ("dnf-july", "dfo"):
+            self.assertIn("unsupported REP version", self.failed(data, "--profile", profile))
+        for bits in (0x3ff33332, 0x3ff33334, 0x40000000):
+            self.assertIn("unsupported REP version", self.failed(pack_rep(1.9, version_bits=bits),
+                                                                  "--profile", "dnf-compatible"))
+        for raw, minor in ((flag, 7), (flag[:-1] + b"\1", 6), (flag + draw, 6), (flag[:-1], 6)):
+            self.assertIn("opcode 66", self.failed(pack_rep(1.9, {1: raw}, minor=minor),
+                                                   "--profile", "dnf-compatible"))
+
+    def test_19_text_extension_preserves_position_zoom_and_next_opcode(self):
+        text = struct.pack("<II", 48, 270) + bytes(44) + struct.pack("<IffB", 9, 243., 557., 1)
+        tail = bytes(6)
+        following = struct.pack("<I", 17)
+        for version, suffix in ((1.8, b""), (1.9, tail)):
+            row = self.parsed(pack_rep(version, {1: text + suffix + following}, scenes=[(0, [1], b"")]),
+                              "--profile", "dnf-compatible")
+            instructions = row["dictionary"][0]["instructions"]
+            self.assertEqual([i["opcode"] for i in instructions], [48, 17])
+            self.assertEqual(instructions[0]["payload_bytes"], 61 + len(suffix))
+            self.assertEqual(bytes.fromhex(instructions[0]["native_hex"])[44:], text[56:])
+        for suffix in (tail[:-1], tail[:-1] + b"\1"):
+            self.assertIn("opcode 48", self.failed(pack_rep(1.9, {1: text + suffix}),
+                                                   "--profile", "dnf-compatible"))
+
     def test_default_profile_retains_legacy_dfo_codepage949(self):
         row = self.parsed(pack_rep(commands={7: struct.pack("<I", 22)}))
         self.assertIn("profile", row)

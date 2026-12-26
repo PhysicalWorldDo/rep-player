@@ -160,10 +160,10 @@ Command decodeCommand(Bytes raw,int v,int minor,ProtocolProfile profile) {
         if(r.remaining()<4)throw Error("truncated opcode at byte "+std::to_string(opcodeOffset));
         Instruction i; i.opcode=r.get<uint32_t>(); i.offset=uint32_t(r.pos);
         auto op=i.opcode;
-        // User-approved compatibility fallback for a complete dictionary record
-        // observed in two REP1.8/minor6 inputs. This is not a native opcode ABI:
-        // never infer other values, embedded records, versions or payload sizes.
-        const bool compatibility66=profile==ProtocolProfile::DnfCompatible&&v==18&&minor==6
+        // The DNF reader and writer both transfer one byte for op66.
+        // Its rendering effect is unknown. Only tolerate the standalone zero
+        // record observed in minor 6, keeping the compatibility warning.
+        const bool compatibility66=profile==ProtocolProfile::DnfCompatible&&(v==18||v==19)&&minor==6
             &&opcodeOffset==0&&c.raw.size()==5&&op==66&&c.raw[4]==0;
         if(op>64&&!compatibility66) throw Error("unsupported opcode "+std::to_string(op)+" at byte "+std::to_string(opcodeOffset));
         try {
@@ -229,7 +229,17 @@ Command decodeCommand(Bytes raw,int v,int minor,ProtocolProfile profile) {
             bool old=v<16&&minor!=6; r.take(old?76:80); auto b=r.take(68); std::copy(b.begin(),b.begin()+64,i.params.begin());
             i.hasParams=true;i.auxBytes=4;i.storedSize=68;break;
         }
-        case 23: {auto b=r.take(56);i.resource=at<uint32_t>(b,0);i.layer=at<uint32_t>(b,48);break;}
+        case 23: {
+            // Some DNF 1.5/1.6 movie records end after the clip rectangle.
+            // Limit this variant to an entire dictionary record. Keep the
+            // full layout for embedded commands and records with a layer.
+            const bool legacy=profile==ProtocolProfile::DnfCompatible&&(v==15||v==16)
+                &&opcodeOffset==0&&r.remaining()==48;
+            auto b=r.take(legacy?48:56);
+            i.resource=at<uint32_t>(b,0);
+            if(!legacy)i.layer=at<uint32_t>(b,48);
+            break;
+        }
         case 24:r.take(16);break;
         case 26:case 27:case 29:case 63:r.take(1);break;
         case 28:r.take(3);break;
@@ -261,7 +271,15 @@ Command decodeCommand(Bytes raw,int v,int minor,ProtocolProfile profile) {
         case 48: {
             i.resource=r.get<uint32_t>();auto b=r.take(44);i.native.assign(b.begin(),b.end());i.layer=r.get<uint32_t>();
             if(minor<7) {b=r.take(8);i.native.insert(i.native.end(),b.begin(),b.end());}else i.auxBytes=4;
-            i.native.push_back(r.get<uint8_t>());break;
+            i.native.push_back(r.get<uint8_t>());
+            // DNF 1.9/minor 6 appends six zero bytes after the zoom flag.
+            // Keep the wire bytes in Command::raw and the flag at native.back().
+            if(v==19&&minor==6){
+                auto extension=r.take(6);
+                if(std::any_of(extension.begin(),extension.end(),[](uint8_t value){return value!=0;}))
+                    throw Error("unsupported REP 1.9 text extension");
+            }
+            break;
         }
         case 50:r.take(24);break;
         case 51:case 52:r.take(2);break;
@@ -338,11 +356,12 @@ ReplayData::ReplayData(const std::filesystem::path& path,ReplayOptions requested
     if(checksum!=actualChecksum)throw Error("invalid REP payload CRC32");
     if(r.get<uint8_t>()!=1)throw Error("invalid REP version tag");
     versionBits=r.get<uint32_t>();
-    constexpr std::array<uint32_t,9> registeredVersions{
+    constexpr std::array<uint32_t,10> registeredVersions{
         0x3f800000u,0x3f8ccccdu,0x3f99999au,0x3fa66666u,0x3fb33333u,
-        0x3fc00000u,0x3fcccccdu,0x3fd9999au,0x3fe66666u};
+        0x3fc00000u,0x3fcccccdu,0x3fd9999au,0x3fe66666u,0x3ff33333u};
     auto registered=std::find(registeredVersions.begin(),registeredVersions.end(),versionBits);
-    if(registered==registeredVersions.end()){
+    if(registered==registeredVersions.end()||
+       (versionBits==0x3ff33333u&&options.profile!=ProtocolProfile::DnfCompatible)){
         std::array<uint8_t,4> bits{uint8_t(versionBits>>24),uint8_t(versionBits>>16),uint8_t(versionBits>>8),uint8_t(versionBits)};
         throw Error("unsupported REP version bits 0x"+hexBytes(bits));
     }

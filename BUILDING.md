@@ -126,7 +126,7 @@ BC7 和 BC7Prep 随 C++ 播放器编译。Oodle 压缩的 IMG 使用所选客户
 .\build\rep_validate.exe --profile dnf-july --structural --batch .\validation\paths.txt
 ```
 
-GUI、`rep_export` 和GPU验证工具也接受 `--profile` / `--codepage`。GUI及导出自动优先识别所选根下的 `DNF.exe`，选择 `dnf-compatible`；没有 DNF.exe 时使用 `dfo`。两个 EXE 同时存在时仍优先 DNF，显式 `--profile` 优先于自动识别。验证工具默认DFO。`dnf-july`对应2026-07-09原生证据，不认证其他构建中的未知指令。`dnf-compatible`沿用已确认的DNF合同，仅对REP1.8/minor6、整条独立字典命令`4200000000`启用经用户批准的跳过策略；它不是已确认的原生66语义。验证JSON记录`compatibility_ignored_commands/references`，GPU及导出记录`compatibility_ignored_instructions`。
+GUI、`rep_export` 和GPU验证工具也接受 `--profile` / `--codepage`。GUI及导出自动优先识别所选根下的 `DNF.exe`，选择 `dnf-compatible`；没有 DNF.exe 时使用 `dfo`。两个 EXE 同时存在时仍优先 DNF，显式 `--profile` 优先于自动识别。验证工具默认DFO。`dnf-july`对应2026-07-09原生证据，不认证其他构建中的未知指令。`dnf-compatible`沿用已确认的DNF合同，支持 REP 1.5/1.6 的独立短版电影记录和 REP 1.9（浮点位 0x3ff33333，minor 6 的文字指令在缩放标志后有 6 个零字节）。仅对 REP 1.8 或 1.9 的 minor 6 录像中整条独立字典命令`4200000000`启用经用户批准的跳过策略；它不是已确认的原生66语义。验证JSON记录`compatibility_ignored_commands/references`，GPU及导出记录`compatibility_ignored_instructions`。
 
 开发命令行导出示例：
 
