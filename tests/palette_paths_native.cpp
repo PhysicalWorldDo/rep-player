@@ -11,7 +11,8 @@ int wmain(int argc,wchar_t** argv){try{
     if(sequence)std::cout<<"{\"samples\":[";
     for(int k=5;k<argc;k++){
         auto& reader=std::wstring_view(argv[4])==L"shared"&&k>5?shared:assets;
-        auto frame=reader.frame(rep::utf8(argv[k]),index);
+        const std::wstring_view mode=argv[4];
+        auto frame=reader.frame(rep::utf8(argv[k]),index,mode==L"explicit"?99:0,mode!=L"strict");
         auto pixels=frame->cropped();
         if(k>5)std::cout<<',';
         std::cout<<"{\"pixel\":["<<unsigned(pixels.at(0))<<','<<unsigned(pixels.at(1))<<','

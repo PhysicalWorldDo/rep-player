@@ -111,6 +111,21 @@ class PalettePathTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('IMG palette index out of range', result.stderr)
 
+    def test_unavailable_v6_alias_uses_missing_frame_only_for_playback(self):
+        packs = self.packs({BASE + 'katana0100b.img': paletted()})
+        write_package(packs / 'sprite_interface.NPK', {'sprite/interface/base.img': image(*([RED] * 91 + [GREEN]))})
+        result = self.frame(packs, 'katana0199b.img')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        row = json.loads(result.stdout)
+        self.assertEqual((row['actual_path'], row['actual_frame'], row['fallbacks']),
+                         ('sprite/interface/base.img', 91, 1))
+        self.assertEqual(row['pixel'], list(GREEN))
+        for mode, logical in [('strict', 'katana0199b.img'), ('explicit', 'katana0100b.img')]:
+            result = subprocess.run([str(self.exe), str(packs), '1', '0', mode, BASE + logical],
+                                    capture_output=True, text=True, encoding='utf-8')
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('IMG palette index out of range', result.stderr)
+
     def test_alias_patch_rejection_is_shared_with_another_reader(self):
         packs = self.packs({BASE + 'katana0100b.img': paletted()})
         write_package(packs / '!patch.npk', {BASE + 'katana0100b.img': b'broken image'})

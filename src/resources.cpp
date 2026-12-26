@@ -12,6 +12,7 @@
 namespace rep {
 namespace {
 using ResourceCancelled=ImagePreparationCancelled;
+struct PaletteIndexError : Error { using Error::Error; };
 thread_local std::function<bool()> resourceCancellation;
 struct ResourceCancellationScope {
     std::function<bool()> previous;
@@ -206,7 +207,7 @@ std::shared_ptr<Frame> Img::frameInner(int index,int palette,std::unordered_set<
         std::span<const uint8_t> payload=std::span(data_).subspan(offsets_[index],a[4]);
         const Bytes* p=nullptr;
         if(a[1]==6&&a[0]==14&&std::any_of(palettes_.begin(),palettes_.end(),[](const auto& b){return !b.empty();})) {
-            if(palette<0||size_t(palette)>=palettes_.size())throw Error("IMG palette index out of range");p=&palettes_[palette];if(p->empty())throw Error("empty IMG palette");}
+            if(palette<0||size_t(palette)>=palettes_.size())throw PaletteIndexError("IMG palette index out of range");p=&palettes_[palette];if(p->empty())throw Error("empty IMG palette");}
         Bytes decoded;
         if(a[1]==6){
             if(isOodle(payload)){
@@ -525,7 +526,16 @@ std::shared_ptr<Frame> Assets::frameInner(std::string logical,int index,int pale
     for(;;){
         checkResourceCancelled(cancelled);auto revision=sourceRevision();
         {std::lock_guard lock(mutex_);syncSources();if(auto it=resolvedFrames_.find(key);it!=resolvedFrames_.end()){if(it->second.fallback&&!fallback)throw Error("missing resource/frame: "+key.logical);touchImage(it->second.source);return it->second.frame;}}
-        ResolvedFrame entry;entry.requested=key.logical;auto decoded=decodeFrame(key.logical,index,palette,&entry.source);
+        ResolvedFrame entry;entry.requested=key.logical;
+        std::shared_ptr<Frame> decoded;
+        try{decoded=decodeFrame(key.logical,index,palette,&entry.source);}
+        catch(const PaletteIndexError&){
+            // A missing numbered variant can name a palette absent from the
+            // installed base IMG. The normal missing-frame path handles that
+            // variant after patch rejection. Explicit palette reads stay strict.
+            const auto alias=paletteImagePath(key.logical);
+            if(!fallback||palette!=0||!alias||alias->first!=entry.source||!resolve("interface/base.img"))throw;
+        }
         if(decoded){entry.frame=std::make_shared<Frame>(*decoded);entry.frame->actualPath=key.logical;entry.frame->actualFrame=index;}
         else {if(!fallback)throw Error("missing resource/frame: "+key.logical);auto base=preloadInner("interface/base.img",cancelled);if(!base)throw Error("native missing-resource fallback absent");
             entry.frame=std::make_shared<Frame>(*base->frame(91,0,cancelled));entry.frame->actualPath=normalize("interface/base.img");entry.frame->actualFrame=91;entry.fallback=true;entry.source=entry.frame->actualPath;}
