@@ -15,8 +15,19 @@ inline std::filesystem::path applicationDirectory(){
         return directory.parent_path();
     return directory;
 }
+inline std::filesystem::path componentDirectory(){
+#ifdef REP_COMPONENT_DIRECTORY
+    return executableDirectory()/REP_COMPONENT_DIRECTORY;
+#else
+    return executableDirectory();
+#endif
+}
 inline std::filesystem::path ffmpegExecutable(){
-    auto directory=executableDirectory(),bundled=directory/L"resources"/L"ffmpeg.exe";
+    auto directory=componentDirectory(),bundled=directory/L"resources"/L"ffmpeg.exe";
+#ifdef REP_COMPONENT_DIRECTORY
+    return bundled;
+#else
     return std::filesystem::is_regular_file(bundled)?bundled:directory/L"ffmpeg.exe";
+#endif
 }
 }
