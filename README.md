@@ -4,19 +4,9 @@
 
 ## 下载与运行
 
-从 [v1.4.1 Release](https://github.com/PhysicalWorldDo/rep-player/releases/tag/v1.4.1) 下载 `rep-player-v1.4.1-windows-x64.zip`，完整解压到可写目录，直接双击最外层的 **rep_player.exe**。
+从 [v1.4.2 Release](https://github.com/PhysicalWorldDo/rep-player/releases/tag/v1.4.2) 下载 `rep-player-v1.4.2-windows-x64.zip`，将 **rep_player.exe** 解压到可写目录后双击运行。
 
-```text
-解压目录/
-├─ rep_player.exe
-├─ WebView2Loader.dll
-└─ resources/
-   ├─ ffmpeg.exe
-   ├─ ui/
-   └─ licenses/
-```
-
-保留 `WebView2Loader.dll` 和整个 `resources` 目录。无需安装 Python、编译器或 VC++ 运行库。运行需要支持 D3D11 的显卡、[Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/#download)，以及自行准备的完整客户端。
+新版界面使用单文件分发。首次启动会在程序旁的 `runtime/components` 中释放运行组件，约需 140 MiB 空间。无需安装 Python、编译器或 VC++ 运行库。运行需要支持 D3D11 的显卡、[Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/#download) 和完整客户端。
 
 首次打开后点击顶部“选择客户端”，选择包含 `Replay` 和 `ImagePacks2` 的客户端根目录。录像、图像、字体和视频都从该目录读取；使用字体和视频的录像还需要客户端中的 `Fonts`、`Video`，Bink 视频需要对应的 `bink2w64.dll`。播放器只读取客户端文件。
 
@@ -146,7 +136,7 @@ DNF 兼容模式支持 REP 1.5 / 1.6 中独立的 48 字节电影绘制载荷。
 ## 常见问题
 
 - **提示客户端目录不正确：** 选择同时包含 `Replay` 和 `ImagePacks2` 的上一级目录。
-- **缺少 FFmpeg：** 完整解压发布包，保留 `resources/ffmpeg.exe`。
+- **缺少 FFmpeg：** 确认程序目录可写且空间充足，重新启动以恢复内置组件。
 - **画面出现占位图、字体或视频缺失：** 确认客户端资源齐全，并与录像版本匹配。国服资源采用独立字体注册，默认使用客户端或 Windows 宋体、Noto SerifSC 和 Noto Sans SC；缺字时优先尝试该字族的回退字体。原字体已有的字形保持优先。
 - **旧录像的武器或界面 IMG：** 原路径缺失时支持武器名称中的调色板编号回退；界面资源可查找同目录的 `(2x)` 版本。2x 回退保留高清像素，按一半尺寸及 IMG 偏移绘制，录像坐标保持不变。
 - **没有声音或提示缺失声音：** 检查静音和音量，确认录像确实有声音记录，并使用同版本客户端的 `audio.xml`、`SoundPacks`、`Music`；影片本身的音轨不播放。
@@ -157,6 +147,6 @@ DNF 兼容模式支持 REP 1.5 / 1.6 中独立的 48 字节电影绘制载荷。
 
 公开源码保留原生 UI，构建方法见 [BUILDING.md](BUILDING.md)；Release 运行包使用新版 UI。更新记录见 [RELEASE_NOTES.md](RELEASE_NOTES.md)。
 
-第三方来源与许可见 [THIRD_PARTY.txt](THIRD_PARTY.txt) 和 [licenses](licenses)；运行包中的通知位于 `resources/licenses`。FFmpeg 对应源码链接见 [FFMPEG_SOURCE.md](licenses/FFMPEG_SOURCE.md)。
+第三方来源与许可见 [THIRD_PARTY.txt](THIRD_PARTY.txt) 和 [licenses](licenses)；单文件版首次启动后可在 `runtime/components/<版本目录>/resources/licenses` 查看通知。FFmpeg 对应源码链接见 [FFMPEG_SOURCE.md](licenses/FFMPEG_SOURCE.md)。
 
 仓库和运行包不包含客户端原始 REP、NPK、IMG、字体、视频、游戏程序、Bink DLL、用户设置、缓存或导出素材。

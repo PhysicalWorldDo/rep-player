@@ -72,7 +72,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 
 名称表、173 个注册着色器文件和应用图标由构建嵌入 EXE。源文件仍保留在源码树中用于维护与重建，用户运行包无需 `ui_design`、`assets` 或 `build`。资源生成由 PowerShell 构建流程完成，无需为编译安装 Python。开发命令行与验证工具继续保留，但不进入用户 ZIP。
 
-## 生成用户运行包
+## 打包公开源码的原生界面版本
+
+以下脚本用于本地原生界面构建。v1.4.2 正式版使用新版界面，运行组件已内置在单个 EXE 中。
 
 编译并准备好 `build\ffmpeg.exe` 后执行：
 
