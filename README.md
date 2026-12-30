@@ -145,7 +145,11 @@ DNF 兼容模式支持 REP 1.5 / 1.6 中独立的 48 字节电影绘制载荷。
 
 ## 源码与许可
 
-公开源码保留原生 UI，构建方法见 [BUILDING.md](BUILDING.md)；Release 运行包使用新版 UI。更新记录见 [RELEASE_NOTES.md](RELEASE_NOTES.md)。
+本仓库公开的原创源码采用 [MIT 许可证](LICENSE)，允许商用、修改和再分发。软件的所有副本或实质性部分均须保留版权声明和许可声明。
+
+公开源码包含原生 UI，构建方法见 [BUILDING.md](BUILDING.md)。Release 运行包使用新版 UI，更新记录见 [RELEASE_NOTES.md](RELEASE_NOTES.md)。
+
+本项目的 MIT 许可不涵盖新版 UI、第三方组件或客户端着色器。第三方组件和着色器的权利归各自权利人所有。
 
 第三方来源与许可见 [THIRD_PARTY.txt](THIRD_PARTY.txt) 和 [licenses](licenses)；单文件版首次启动后可在 `runtime/components/<版本目录>/resources/licenses` 查看通知。FFmpeg 对应源码链接见 [FFMPEG_SOURCE.md](licenses/FFMPEG_SOURCE.md)。
 
